@@ -1,4 +1,7 @@
 ﻿"""Analizador de inversiones. Ejecutar: streamlit run app.py"""
+import hmac
+import os
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -10,6 +13,15 @@ import stock_search as ss
 import valuation as v
 
 st.set_page_config(page_title="Analizador de inversiones", page_icon="📈", layout="wide")
+
+# En la nube la app es pública: si hay APP_PASSWORD en los Secrets, pide contraseña antes de enseñar nada.
+_password = os.environ.get("APP_PASSWORD")
+if _password and not st.session_state.get("entrada_ok"):
+    st.title("📈 Analizador de inversiones")
+    if hmac.compare_digest(st.text_input("Contraseña", type="password"), _password):
+        st.session_state["entrada_ok"] = True
+        st.rerun()
+    st.stop()
 # Streamlit no traduce el cargador de archivos: se sustituyen sus textos en inglés por CSS.
 st.markdown("""<style>
 [data-testid="stFileUploaderDropzoneInstructions"] span, [data-testid="stFileUploaderDropzoneInstructions"] small {display:none}
