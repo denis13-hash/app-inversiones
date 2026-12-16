@@ -411,11 +411,13 @@ def portfolio_tab():
     saved = st.session_state["cartera_base"]
 
     with st.expander("📥 Importar / 📤 exportar CSV"):
-        st.caption("Columnas: " + ", ".join(brokers.POSITION_COLUMNS) + ". Importar reemplaza la tabla (luego pulsa Guardar).")
+        st.caption("Columnas: " + ", ".join(brokers.POSITION_COLUMNS) + ". Importar reemplaza tu cartera guardada por la del archivo.")
         up = st.file_uploader("CSV de posiciones", type="csv")
         if up is not None and st.button("Importar este CSV"):
             try:
-                st.session_state["cartera_base"] = brokers.from_csv(up)
+                n = brokers.save_positions(brokers.from_csv(up))  # se guarda ya: tras importar no hay cambios que activen Guardar
+                st.session_state["cartera_base"] = brokers.load_positions()
+                st.toast(f"Cartera importada y guardada ({n} posiciones)")
                 st.session_state["editor_v"] = st.session_state.get("editor_v", 0) + 1
                 st.rerun()
             except ValueError as e:
