@@ -89,7 +89,7 @@ def apply_sell(df, cartera, ticker, qty, price):
 
 
 # --- Almacenamiento: archivos CSV en local; base de datos MySQL si existe DATABASE_URL (en la nube) ---
-# DATABASE_URL = mysql://usuario:contraseña@servidor:3306/basededatos (p. ej. la base MySQL del hosting de Hostinger).
+# DATABASE_URL = mysql://usuario@servidor:3306/basededatos y la contraseña aparte en DB_PASSWORD (así los símbolos no rompen la URL).
 # Cada "archivo" (cartera.csv, operaciones.csv, cartera_anterior.csv) se guarda como una fila de la tabla `archivos`.
 DB_URL = os.environ.get("DATABASE_URL")  # Streamlit Cloud pasa sus "Secrets" de primer nivel como variables de entorno
 
@@ -98,7 +98,7 @@ def _sql(query, args=(), fetch=False):
     import pymysql  # solo hace falta en la nube
     from urllib.parse import unquote, urlparse
     u = urlparse(DB_URL)
-    conn = pymysql.connect(host=u.hostname, port=u.port or 3306, user=unquote(u.username), password=unquote(u.password),
+    conn = pymysql.connect(host=u.hostname, port=u.port or 3306, user=unquote(u.username), password=os.environ.get("DB_PASSWORD") or unquote(u.password or ""),
                            database=u.path.lstrip("/"), charset="utf8mb4", autocommit=True, connect_timeout=10)
     try:
         with conn.cursor() as cur:
