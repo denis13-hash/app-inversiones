@@ -1,0 +1,9 @@
+# Datos personales: en la nube viven en la base de datos MySQL, nunca en el repositorio
+cartera*.csv
+operaciones.csv
+*.tmp
+.streamlit/secrets.toml
+# Documentos y archivos locales
+Guia_para_invertir.*
+__pycache__/
+.claude/

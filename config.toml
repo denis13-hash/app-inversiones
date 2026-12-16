@@ -1,0 +1,6 @@
+# Oculta el menú y el botón "Deploy" de Streamlit (están en inglés).
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
