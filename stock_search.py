@@ -1,7 +1,9 @@
 """Buscador de acciones: puntos de inflexión, mayores movimientos, CEO, noticias en español y traducciones."""
 import re
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
 import requests
@@ -96,20 +98,38 @@ def describe(info, name):
     return " ".join(parts)
 
 
-def parse_news_rss(xml_bytes, n=10):
+def parse_news_rss(xml_bytes, n=10, max_days=None):
+    """RSS de Google News o Bing News. Bing trae además resumen e imagen (etiquetas News:Source / News:Image)."""
     items = []
     for it in ET.fromstring(xml_bytes).iter("item"):
-        title, src = it.findtext("title") or "", it.findtext("source") or ""
+        f = {c.tag.split("}")[-1].lower(): (c.text or "").strip() for c in it}
+        title, src = f.get("title", ""), f.get("source", "")
         if src and title.endswith(f" - {src}"):
             title = title[: -len(src) - 3]
-        if is_spanish(title):  # Google News cuela titulares en inglés aunque se pida español
-            items.append({"titulo": title, "fuente": src, "url": it.findtext("link"),
-                          "fecha": parsedate_to_datetime(it.findtext("pubDate"))})
+        url = f.get("link", "")
+        real = parse_qs(urlparse(url).query).get("url")  # Bing envuelve el enlace en apiclick.aspx?url=...
+        when = parsedate_to_datetime(f["pubdate"]) if f.get("pubdate") else None
+        if max_days and when and (datetime.now(timezone.utc) - when).days > max_days:
+            continue
+        if when and is_spanish(title):  # cuelan titulares en inglés aunque se pida español
+            desc = f.get("description", "")
+            items.append({"titulo": title, "fuente": src, "url": real[0] if real else url, "fecha": when,
+                          "resumen": "" if "<" in desc else desc,  # Google solo repite el titular en HTML
+                          "imagen": f.get("image", "").replace("http://", "https://", 1)})
     return sorted(items, key=lambda x: x["fecha"], reverse=True)[:n]
 
 
 def spanish_news(query, n=10):
-    """Noticias en español de los últimos 30 días (Google News, edición España)."""
+    """Noticias en español de los últimos 30 días: Bing News (con foto y resumen); si falla, Google News."""
+    try:
+        r = requests.get("https://www.bing.com/news/search", timeout=10, headers={"User-Agent": "Mozilla/5.0"},
+                         params={"q": f"{query} bolsa", "format": "rss", "setmkt": "es-ES", "setlang": "es"})
+        r.raise_for_status()
+        items = parse_news_rss(r.content, n, max_days=30)
+        if items:
+            return items
+    except Exception:
+        pass
     params = {"q": f'"{query}" (bolsa OR acciones OR resultados OR inversores) when:30d',
               "hl": "es", "gl": "ES", "ceid": "ES:es"}
     r = requests.get("https://news.google.com/rss/search", params=params,

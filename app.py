@@ -1062,11 +1062,24 @@ def search_tab():
     # --- Noticias ---
     st.subheader("Últimas noticias en español (30 días)")
     items = news(ss.clean_company_name(name) if looks_like_ticker(q.strip()) else q.strip())
-    for n in items:
-        st.markdown(f"- [{n['titulo']}]({n['url']}) · {n['fuente']} · {n['fecha']:%d/%m/%Y}")
+    show_news(items)
     if not items:
         st.write("No hay noticias recientes en español.")
 
+
+
+def show_news(items):
+    """Cada noticia como tarjeta: foto, titular, fuente, fecha y resumen, para leerla sin abrir el enlace."""
+    for n in items:
+        with st.container(border=True):
+            img, txt = st.columns([1, 3]) if n.get("imagen") else (None, st.container())
+            if img:
+                img.image(n["imagen"] + "&w=320&h=180&c=14", width="stretch")
+            txt.markdown(f"**{n['titulo']}**")
+            txt.caption(f"{n['fuente']} · {n['fecha']:%d/%m/%Y}")
+            if n.get("resumen"):
+                txt.write(n["resumen"])
+            txt.markdown(f"[Leer completa ↗]({n['url']})")
 
 
 NEWS_TOPICS = {"Bolsa en general": "bolsa mercados", "Ibex 35": "Ibex 35", "Wall Street": "Wall Street",
@@ -1083,14 +1096,12 @@ def news_tab():
             name = fundamentals(t).get("longName") or t
             with st.expander(f"{name} ({t})", expanded=len(holdings) <= 3):
                 items = news(ss.clean_company_name(name))[:6]
-                for n in items:
-                    st.markdown(f"- [{n['titulo']}]({n['url']}) · {n['fuente']} · {n['fecha']:%d/%m/%Y}")
+                show_news(items)
                 if not items:
                     st.write("Sin noticias recientes.")
         return
     items = news(NEWS_TOPICS[topic])
-    for n in items:
-        st.markdown(f"- [{n['titulo']}]({n['url']}) · {n['fuente']} · {n['fecha']:%d/%m/%Y}")
+    show_news(items)
     if not items:
         st.write("Sin noticias recientes (o no hay conexión).")
 
